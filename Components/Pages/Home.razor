@@ -1,0 +1,13 @@
+﻿@page "/"
+@page "/category/{CategoryUrl}"
+@inject IPlantService PlantService
+
+<PageTitle>Home</PageTitle>
+
+
+<PlantList CategoryUrl="@CategoryUrl" />
+
+@code {
+    [Parameter]
+    public string? CategoryUrl { get; set; }
+}

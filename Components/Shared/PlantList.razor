@@ -1,0 +1,38 @@
+﻿@inject IPlantService plantService;
+<div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+    @foreach (var plant in Plants)
+    {
+        <div class="col">
+            <div class="card h-100">
+                <a href="/plant/@plant.Id">
+                    <img src="@plant.ImageUrl" class="card-img-top" alt="@plant.Name" style="object-fit: cover; height: 200px;">
+                </a>
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">@plant.Name</h5>
+                    <p class="card-text">@plant.ShortDescription</p>
+                    <div class="mt-auto">
+                        
+                        <a href="/plant/@plant.Id" class="btn btn-sm button-large w-100">View Details</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+
+@code {
+    private static List<Plant> Plants = new List<Plant>();
+
+    [Parameter]
+    public string? CategoryUrl { get; set; }
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await plantService.GetPlants(CategoryUrl);
+        Plants = result.Data;
+
+    }
+
+}
