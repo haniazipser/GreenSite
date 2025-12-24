@@ -1,0 +1,33 @@
+﻿.search-wrapper {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+    .search-wrapper:focus-within {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+.search-input {
+    border: none;
+    border-right: 1px solid #dee2e6;
+}
+
+    .search-input:focus {
+        box-shadow: none;
+        border-color: #152d00;
+    }
+
+.search-btn {
+    color: #fff;
+    background-color: #152d00;
+    border: none;
+    padding: 0 24px;
+    transition: transform 0.2s;
+}
+
+    .search-btn:hover {
+        transform: scale(1.05);
+      
+    }
+

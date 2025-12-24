@@ -1,13 +1,17 @@
 ﻿@page "/"
 @page "/category/{CategoryUrl}"
+@page "/search/{SearchText}"
 @inject IPlantService PlantService
 
 <PageTitle>Home</PageTitle>
 
-
-<PlantList CategoryUrl="@CategoryUrl" />
+<PlantSearch/>
+<PlantList CategoryUrl="@CategoryUrl" SearchText="@SearchText" />
 
 @code {
     [Parameter]
     public string? CategoryUrl { get; set; }
+
+    [Parameter]
+    public string? SearchText { get; set; }
 }

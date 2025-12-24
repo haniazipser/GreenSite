@@ -1,0 +1,58 @@
+﻿@rendermode InteractiveServer
+@inject NavigationManager NavigationManager
+@inject IPlantService PlantService
+
+<div class="search-wrapper input-group mb-5 mt-5">
+    <input @bind-value="searchText"
+           @bind-value:event="oninput"
+           type="search"
+           list="products"
+           @onkeyup="HandleSearch"
+           class="form-control search-input"
+           placeholder="Search products..."
+           @ref="searchInput" />
+
+    <datalist id="products">
+        @foreach (var suggestion in suggestions)
+        {
+            <option>@suggestion</option>
+        }
+    </datalist>
+    <button class="btn btn-primary search-btn"
+            @onclick="SearchProducts"
+            type="button">
+        <i class="bi bi-search"></i>
+    </button>
+</div>
+
+@code {
+    private string searchText = string.Empty;
+    private List<string> suggestions = new List<string>();
+    protected ElementReference searchInput;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await searchInput.FocusAsync();
+        }
+    }
+
+    public void SearchProducts()
+    {
+        NavigationManager.NavigateTo($"search/{searchText}");
+    }
+
+    public async Task HandleSearch(KeyboardEventArgs args)
+    {
+        if (args.Key == null || args.Key.Equals("Enter"))
+        {
+            SearchProducts();
+        }
+        else if (searchText.Length > 1)
+        {
+            var result = await PlantService.GetPlantSearchSuggestions(searchText);
+            suggestions = result.Data;
+        }
+    }
+}
