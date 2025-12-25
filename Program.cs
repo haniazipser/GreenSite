@@ -4,7 +4,10 @@ global using GreenSite.Model;
 global using GreenSite.Shared;
 global using GreenSite.Services.PlantService;
 global using GreenSite.Services.CategoryService;
+global using GreenSite.Services.CartService;
 using GreenSite.Data;
+using Blazored.LocalStorage;
+
 
 
 
@@ -21,9 +24,12 @@ builder.Services.AddScoped(sp =>
 
 builder.Services.AddScoped<IPlantService, PlantService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<ICartService, CartService>();
 
 builder.Services.AddDbContextFactory<DataContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddBlazoredLocalStorage();
 
 var app = builder.Build();
 

@@ -2,8 +2,31 @@
     color: #fff;
     background-color: #152d00; /* ciemna zieleń */
     border-color: #152d00;
-    border-radius: 999px; /* mocno zaokrąglony */
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    border-top-right-radius: 999px;
+    border-bottom-right-radius: 999px;
     font-weight: 600;
     padding: 0.75rem 1.75rem;
     transition: all 0.2s ease-in-out;
+    margin-left: 0;
 }
+
+.quantity-select {
+    max-width: 80px;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    border-top-left-radius: 999px;
+    border-bottom-left-radius: 999px;
+    border-right: none;
+    margin-right: 0;
+}
+    .button-large:focus,
+    .button-large:active,
+    .quantity-select:focus,
+    .quantity-select:active
+    input:focus {
+        outline: none !important;
+        box-shadow: none !important;
+        border-color: #152d00;
+    }

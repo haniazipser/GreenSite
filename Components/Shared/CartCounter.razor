@@ -1,0 +1,44 @@
+﻿@inject ICartService CartService
+@inject ILocalStorageService LocalStorageService
+@implements IDisposable
+@rendermode InteractiveServer
+
+<a href="cart" class="btn cart-button">
+    <i class="bi bi-cart2"></i>
+    <span class="badge cart-text">@cartItemsCount</span>
+</a>
+
+@code {
+    private int cartItemsCount;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await LoadCartCount();
+        }
+    }
+
+    private async Task LoadCartCount()
+    {
+        var cart = await LocalStorageService.GetItemAsync<List<CartItem>>("cart");
+        cartItemsCount = cart?.Count ?? 0;
+        StateHasChanged();
+    }
+
+    protected override void OnInitialized()
+    {
+        CartService.OnChange += OnCartChanged;
+    }
+
+    private async void OnCartChanged()
+    {
+        await LoadCartCount();
+    }
+
+    public void Dispose()
+    {
+        CartService.OnChange -= OnCartChanged;
+    }
+}
+

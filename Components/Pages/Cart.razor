@@ -1,0 +1,195 @@
+﻿@page "/cart"
+@rendermode InteractiveServer
+@inject ICartService CartService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Cart</PageTitle>
+
+<div class="container py-5">
+    @if (isLoading)
+    {
+        <div class="text-center my-5">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Ładowanie...</span>
+            </div>
+        </div>
+    }
+    else if (cartProducts == null || !cartProducts.Any())
+    {
+        <div class="text-center my-5">
+            <h3 class="mb-4">Your cart is empty</h3>
+            <button class="btn button-large" @onclick="GoToShop">Go back to shopping</button>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <!-- Left side - Shopping cart -->
+            <div class="col-lg-8">
+                <h2 class="mb-4">Shopping cart</h2>
+                
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr class="border-bottom">
+                                <th scope="col">Product</th>
+                                <th scope="col">Price</th>
+                                <th scope="col">Quantity</th>
+                                <th scope="col">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var product in cartProducts)
+                            {
+                                <tr class="border-bottom">
+                                    <td class="py-4">
+                                        <div class="d-flex align-items-center">
+                                            <button class="btn btn-link text-dark p-0 me-3" @onclick="(() => RemoveFromCart(product.ProductId))">
+                                                ×
+                                            </button>
+                                            <img src="@product.ImageUrl" alt="@product.Name" style="width: 80px; height: 100px; object-fit: cover;" class="me-3" />
+                                            <span>@product.Name</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 align-middle">@product.Price.ToString("F2")</td>
+                                    <td class="py-4 align-middle">
+                                        <input type="number" 
+                                            class="form-control" 
+                                            style="width: 80px;" 
+                                            @bind="product.Quantity"
+                                            @bind:after="@(() => SaveQuantityChange(product.ProductId, product.Quantity))"
+                                            min="1" />
+                                    </td>
+                                    <td class="py-4 align-middle">@(product.Price* product.Quantity)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Right side - Cart totals -->
+            <div class="col-lg-4">
+                <div class="card border-0 bg-light">
+                    <div class="card-body p-4">
+                        <h4 class="mb-4">Cart totals</h4>
+                        
+                        <div class="d-flex justify-content-between mb-3 pb-3 border-bottom">
+                            <span>Subtotal</span>
+                            <strong>€@GetTotalPrice().ToString("F2")</strong>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="mb-2"><strong>Shipping</strong></div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="shipping" id="freeShipping" checked>
+                                <label class="form-check-label d-flex justify-content-between w-100" for="freeShipping">
+                                    <span>Free shipping</span>
+                                </label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="shipping" id="flatRate">
+                                <label class="form-check-label d-flex justify-content-between w-100" for="flatRate">
+                                    <span>Flat rate: €10.00</span>
+                                </label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="shipping" id="pickup">
+                                <label class="form-check-label d-flex justify-content-between w-100" for="pickup">
+                                    <span>Pickup: €15.00</span>
+                                </label>
+                            </div>
+                            
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-4 pt-3 border-top">
+                            <strong>Total</strong>
+                            <strong class="fs-5">€@GetTotalPrice().ToString("F2")</strong>
+                        </div>
+
+                        <button class="btn button-large w-100 py-3" @onclick="Checkout">
+                            Proceed to checkout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<CartProductResponse>? cartProducts;
+    private bool isLoading = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        Console.WriteLine("after render");
+        if (firstRender)
+        {
+            Console.WriteLine("after first render");
+            await LoadCart();
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadCart()
+    {
+        isLoading = true;
+        Console.WriteLine("loading cart");
+
+        var cartItems = await CartService.GetCartItems();
+
+        foreach (CartItem cartItem in cartItems)
+        {
+            Console.WriteLine("Item:" + cartItem.PlantId);
+        }
+
+        if (cartItems != null && cartItems.Any())
+        {
+            var response = await CartService.GetCartProducts(cartItems);
+
+            if (response.Success)
+            {
+                cartProducts = response.Data;
+            }
+        }
+        else
+        {
+            cartProducts = new List<CartProductResponse>();
+        }
+
+        isLoading = false;
+
+    }
+
+    private async Task RemoveFromCart(int productId)
+    {
+
+        await CartService.RemoveFromCart(productId);
+
+        await LoadCart();
+        StateHasChanged();
+    }
+
+    private decimal GetTotalPrice()
+    {
+        return cartProducts?.Sum(p => p.Price * p.Quantity) ?? 0;
+    }
+
+    private void Checkout()
+    {
+        NavigationManager.NavigateTo("/checkout");
+    }
+
+    private void GoToShop()
+    {
+        NavigationManager.NavigateTo("/");
+    }
+
+    private async Task SaveQuantityChange(int productId, int newQuantity)
+    {
+
+        await CartService.UpdateQuantity(productId, newQuantity);
+        StateHasChanged();
+    }
+}

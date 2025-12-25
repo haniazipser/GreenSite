@@ -1,0 +1,27 @@
+﻿.cart-button {
+    color: #152d00;
+    background-color: #fff;
+    border: 2px solid #152d00;
+    padding: 10px 20px;
+}
+
+.cart-button:hover {
+    color: #fff;
+    background-color: #152d00;
+}
+
+.cart-button i {
+    font-size: 1.2rem;
+    margin-right: 8px;
+}
+
+.cart-text {
+    color: #152d00;
+    font-size: 0.75rem;
+    font-weight: 600;
+    transition: transform 0.3s ease;
+}
+
+.cart-button:hover .cart-text {
+    transform: scale(1.1);
+}

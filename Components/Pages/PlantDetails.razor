@@ -1,5 +1,7 @@
-﻿@page "/plant/{id:int}"
+﻿@rendermode InteractiveServer
+@page "/plant/{id:int}"
 @inject IPlantService PlantService
+@inject ICartService CartService
 
 @if (plant == null)
 {
@@ -24,16 +26,30 @@ else
                 </div>
             </div>
 
-
-
-
-
             <!-- PRAWA KOLUMNA -->
             <div class="col-md-6">
                 @if (plant.PlantCareInfo != null)
                 {
                     <p class=" h1 fw-bold text-center my-3">@plant.Price.ToString("C")</p>
-                    <a href="#" class="btn btn-sm button-large w-100 ml-3 mr-3 mb-3">Add to cart</a>
+                    <div class="d-flex gap-0 px-3 mb-3">
+                        <select class="form-select quantity-select" @bind="quantity">
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                            <option value="8">8</option>
+                            <option value="9">9</option>
+                            <option value="10">10</option>
+                        </select>
+
+                        <button class="btn btn-sm button-large flex-grow-1" @onclick="AddToCart">
+                            Add to cart
+                        </button>
+                    </div>
+                
 
                     <div class="card mb-3 p-3">
                         <h3 class="mb-3">Plant Care</h3>
@@ -178,6 +194,7 @@ else
 }
 
 @code {
+    private int quantity = 1;
     private Plant? plant = null;
 
     [Parameter]
@@ -189,79 +206,14 @@ else
         plant = result.Data;
     }
 
-    RenderFragment RenderSunScale(LightRequirement value) => builder =>
+    private async Task AddToCart()
     {
-        int filledCount = value switch
-        {
-            LightRequirement.Shade => 0,
-            LightRequirement.PartialShade => 1,
-            LightRequirement.FullSun => 3,
-            _ => 0
-        };
-
-        for (int i = 0; i < 3; i++)
-        {
-            builder.OpenElement(i, "span");
-            builder.AddAttribute(i + 10, "class", "me-1"); // margin-right
-            builder.AddContent(i + 20, (i < filledCount) ? FilledSunSvg() : EmptySunSvg());
-            builder.CloseElement();
-        }
-    };
-
-    RenderFragment FilledSunSvg() => builder =>
-    {
-        builder.AddMarkupContent(0, @"
-<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='currentColor' class='bi bi-sun-fill' viewBox='0 0 16 16'>
-  <path d='M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708'/>
-</svg>
-        ");
-    };
-
-    RenderFragment EmptySunSvg() => builder =>
-    {
-        builder.AddMarkupContent(0, @"
-<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='currentColor' class='bi bi-sun' viewBox='0 0 16 16'>
-  <path d='M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M8 0v2M8 14v2M2.343 3.05l1.414 1.414M12.243 13.657l1.414 1.414M0 8h2M14 8h2M2.343 12.95l1.414-1.414M12.243 2.343l1.414-1.414'/>
-</svg>
-        ");
-    };
-
-    RenderFragment RenderWaterScale(WateringFrequency value) => builder =>
-    {
-        int filledCount = value switch
-        {
-            WateringFrequency.Daily => 4,
-            WateringFrequency.TwoThreeTimesAWeek => 3,
-            WateringFrequency.Weekly => 2,
-            WateringFrequency.BiWeekly => 1,
-            _ => 0
-        };
-
-        for (int i = 0; i < 4; i++)
-        {
-            builder.OpenElement(i, "span");
-            builder.AddAttribute(i + 10, "class", "me-1"); // margin-right
-            builder.AddContent(i + 20, (i < filledCount) ? FilledDropSvg() : EmptyDropSvg());
-            builder.CloseElement();
-        }
-    };
-
-    RenderFragment FilledDropSvg() => builder =>
-    {
-        builder.AddMarkupContent(0, @"
-<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='currentColor' class='bi bi-droplet-fill' viewBox='0 0 16 16'>
-  <path d='M8 16a6 6 0 0 0 6-6c0-1.655-1.122-2.904-2.432-4.362C10.254 4.176 8.75 2.503 8 0c0 0-6 5.686-6 10a6 6 0 0 0 6 6M6.646 4.646l.708.708c-.29.29-1.128 1.311-1.907 2.87l-.894-.448c.82-1.641 1.717-2.753 2.093-3.13'/>
-</svg>
-        ");
-    };
-
-    RenderFragment EmptyDropSvg() => builder =>
-    {
-        builder.AddMarkupContent(0, @"
-<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='currentColor' class='bi bi-droplet-fill' viewBox='0 0 16 16'>
-  <path d='M8 16a6 6 0 0 0 6-6c0-1.655-1.122-2.904-2.432-4.362C10.254 4.176 8.75 2.503 8 0c0 0-6 5.686-6 10a6 6 0 0 0 6 6M6.646 4.646l.708.708c-.29.29-1.128 1.311-1.907 2.87l-.894-.448c.82-1.641 1.717-2.753 2.093-3.13'/>
-</svg>
-        ");
-    };
-
+        Console.WriteLine("added to cart");
+        var cartItem = new CartItem
+            {
+                PlantId = plant.Id,
+                Quantity = quantity
+            };
+        await CartService.AddToCart(cartItem);
+    }
 }
