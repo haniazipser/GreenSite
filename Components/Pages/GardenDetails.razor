@@ -1,0 +1,325 @@
+﻿@page "/garden/plant/{PlantId:int}"
+@inject IPlantService PlantService
+@inject GardenService GardenService
+@inject NavigationManager Nav
+
+@if (Plant == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card h-100 ">
+
+                 <img src="@Plant.ImageUrl" class="card-img-top" alt="@Plant.Name" style="object-fit: cover; height: 600px;">
+
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">@Plant.Name</h5>
+                    <p class="card-text">@Plant.LongDescription</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            @if (UserPlant != null)
+            {
+
+                <div class="watering-progress text-center">
+                    <h3 class="my-3">Watering schedule</h3>
+                    
+                    @if (UserPlant.FirstWateringDate.HasValue && UserPlant.WateringIntervalDays.HasValue)
+                    {
+                        <svg width="120" height="120" viewBox="0 0 120 120">
+                            <circle cx="60" cy="60" r="54" stroke="#eee" stroke-width="12" fill="none" />
+                            <circle cx="60" cy="60" r="54"
+                                    stroke="#214900"
+                                    stroke-width="12"
+                                    fill="none"
+                                    stroke-dasharray="@CircleCircumference.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                    stroke-dashoffset="@StrokeOffset().ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                    stroke-linecap="round"
+
+                                    transform="rotate(-90 60 60)" />
+                            <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-size="20" fill="#214900">
+                                @DaysUntilNextWatering() days
+                            </text>
+                        </svg>
+
+                        <div class="mt-2 text-muted mb-3">Next watering: @NextWateringDate().ToShortDateString()</div>
+                        
+                    }
+                    else
+                    {
+                        <button class="btn btn-sm button-large w-100 mb-3 " @onclick="ShowModal">
+                            Set up care schedule
+                        </button>
+                        <!-- Modal -->
+                        @if (ShowCareModal)
+                        {
+                            <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Set First Watering Date</h5>
+                                            <button type="button" class="btn-close" @onclick="CloseModal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <div class="mb-3">
+                                                <label for="firstWatering" class="form-label">First watering date</label>
+                                                <input type="date" class="form-control" @bind="FirstWateringDate" />
+                                            </div>
+                                            <label for="wateringFrequency" class="form-label">Watering frequency</label>
+                                            <InputSelect class="form-control" @bind-Value="NewWateringFrequency">
+                                                @foreach (var freq in Enum.GetValues<WateringFrequency>())
+                                                {
+                                                    <option value="@freq">@freq</option>
+                                                }
+                                            </InputSelect>
+                                            <small class="text-muted">This is the recommended watering frequency. Adjust it only if you are confident about the plant’s needs.</small>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button class="btn button-plant" @onclick="CloseModal">Cancel</button>
+                                            <button class="btn button-large" @onclick="SaveFirstWatering">Save</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+                <div class="card mb-3 p-3">
+                    <h3 class="mb-3">Plant Care</h3>
+
+                    <!-- Ikony: Light / Water / Difficulty -->
+                    <div class="card-body d-flex justify-content-between align-items-start mb-4">
+                        <!-- Light -->
+                        <div class="text-center flex-fill">
+                            <div><strong>Light</strong></div>
+                            <div class="d-flex justify-content-center gap-1 mt-1">
+                                @for (int i = 0; i < 3; i++)
+                                {
+                                    var fill = i switch
+                                    {
+                                        0 => UserPlant.Plant.PlantCareInfo.LightRequirement == LightRequirement.FullSun || UserPlant.Plant.PlantCareInfo.LightRequirement == LightRequirement.PartialShade,
+                                        1 => UserPlant.Plant.PlantCareInfo.LightRequirement == LightRequirement.FullSun || UserPlant.Plant.PlantCareInfo.LightRequirement == LightRequirement.PartialShade,
+                                        2 => UserPlant.Plant.PlantCareInfo.LightRequirement == LightRequirement.FullSun,
+                                        _ => false
+                                    };
+
+                                    if (fill)
+                                    {
+                                        <i class="bi bi-sun-fill fs-3"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-sun fs-3"></i>
+                                    }
+                                }
+                            </div>
+                            <small class="text-muted">@UserPlant.Plant.PlantCareInfo.LightRequirement.ToString()</small>
+                        </div>
+
+                        <!-- Water -->
+                        <div class="text-center flex-fill">
+                            <div><strong>Water</strong></div>
+                            <div class="d-flex justify-content-center gap-1 mt-1">
+                                @{
+                                    int filledDrops = UserPlant.Plant.PlantCareInfo.WateringFrequency switch
+                                    {
+                                        WateringFrequency.Daily => 3,
+                                        WateringFrequency.TwoThreeTimesAWeek => 2,
+                                        WateringFrequency.Weekly => 1,
+                                        WateringFrequency.BiWeekly => 0,
+                                        _ => 0
+                                    };
+                                }
+                                @for (int i = 0; i < 3; i++)
+                                {
+                                    if (i < filledDrops)
+                                    {
+                                        <i class="bi bi-droplet-fill fs-3"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-droplet fs-3"></i>
+                                    }
+                                }
+                            </div>
+                            <small class="text-muted">@UserPlant.Plant.PlantCareInfo.WateringFrequency.ToString()</small>
+                        </div>
+
+                        <!-- Difficulty -->
+                        <div class="text-center flex-fill">
+                            <div><strong>Difficulty</strong></div>
+                            <div class="d-flex justify-content-center gap-1 mt-1">
+                                @for (int i = 0; i < 3; i++)
+                                {
+                                    bool fill = i switch
+                                    {
+                                        0 => UserPlant.Plant.PlantCareInfo.DifficultyLevel == DifficultyLevel.Easy || UserPlant.Plant.PlantCareInfo.DifficultyLevel == DifficultyLevel.Moderate || UserPlant.Plant.PlantCareInfo.DifficultyLevel == DifficultyLevel.Difficult,
+                                        1 => UserPlant.Plant.PlantCareInfo.DifficultyLevel == DifficultyLevel.Moderate || UserPlant.Plant.PlantCareInfo.DifficultyLevel == DifficultyLevel.Difficult,
+                                        2 => UserPlant.Plant.PlantCareInfo.DifficultyLevel == DifficultyLevel.Difficult,
+                                        _ => false
+                                    };
+
+                                    if (fill)
+                                    {
+                                        <i class="bi bi-lightning-charge-fill fs-3"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-lightning-charge fs-3"></i>
+                                    }
+                                }
+                            </div>
+                            <small class="text-muted">@UserPlant.Plant.PlantCareInfo.DifficultyLevel.ToString()</small>
+                        </div>
+                    </div>
+
+                    <!-- Szczegóły: Pet, Soil, Temp, itd. -->
+                    <div class="card p-3 border-0">
+                        <div class="row mb-2 pb-2 border-bottom">
+                            <div class="col-sm-4"><strong>Pet Friendly:</strong></div>
+                            <div class="col-sm-8">@((UserPlant.Plant.PlantCareInfo.PetFriendly) ? "Yes" : "No")</div>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(UserPlant.Plant.PlantCareInfo.SoilType))
+                        {
+                            <div class="row mb-2 pb-2 border-bottom">
+                                <div class="col-sm-4"><strong>Soil:</strong></div>
+                                <div class="col-sm-8">@UserPlant.Plant.PlantCareInfo.SoilType</div>
+                            </div>
+                        }
+
+                        @if (UserPlant.Plant.PlantCareInfo.MinTemperature.HasValue && UserPlant.Plant.PlantCareInfo.MaxTemperature.HasValue)
+                        {
+                            <div class="row mb-2 pb-2 border-bottom">
+                                <div class="col-sm-4"><strong>Temperature:</strong></div>
+                                <div class="col-sm-8">@UserPlant.Plant.PlantCareInfo.MinTemperature° - @UserPlant.Plant.PlantCareInfo.MaxTemperature° C</div>
+                            </div>
+                        }
+
+                        @if (UserPlant.Plant.PlantCareInfo.HeightCm.HasValue)
+                        {
+                            <div class="row mb-2 pb-2 border-bottom">
+                                <div class="col-sm-4"><strong>Height:</strong></div>
+                                <div class="col-sm-8">@UserPlant.Plant.PlantCareInfo.HeightCm cm</div>
+                            </div>
+                        }
+
+                        @if (UserPlant.Plant.PlantCareInfo.SpreadCm.HasValue)
+                        {
+                            <div class="row mb-2 pb-2 border-bottom">
+                                <div class="col-sm-4"><strong>Spread:</strong></div>
+                                <div class="col-sm-8">@UserPlant.Plant.PlantCareInfo.SpreadCm cm</div>
+                            </div>
+                        }
+
+                        <div class="row mb-0">
+                            <div class="col-sm-4"><strong>Growth rate:</strong></div>
+                            <div class="col-sm-8">@UserPlant.Plant.PlantCareInfo.GrowthRate</div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code{
+    [Parameter]
+    public int PlantId { get; set; }
+
+    private bool ShowCareModal { get; set; } = false;
+    private DateTime? FirstWateringDate { get; set; }
+    private WateringFrequency? NewWateringFrequency { get; set; }
+
+    private Plant? Plant { get; set; }
+    private UserPlant? UserPlant { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await PlantService.GetPlant(PlantId);
+        Plant = result.Data;
+        UserPlant = await GardenService.GetUserPlant(PlantId);
+        NewWateringFrequency = Plant.PlantCareInfo.WateringFrequency;
+    }
+
+    private void ShowModal()
+    {
+        ShowCareModal = true;
+    }
+
+    private void CloseModal()
+    {
+        ShowCareModal = false;
+    }
+
+    private async void SaveFirstWatering()
+    {
+        if (UserPlant != null && FirstWateringDate.HasValue)
+        {
+            UserPlant.FirstWateringDate = FirstWateringDate.Value;
+
+            await GardenService.SetFirstWatering(Plant.Id, FirstWateringDate.Value, NewWateringFrequency.Value);
+
+            ShowCareModal = false;
+            StateHasChanged();
+        }
+    }
+
+    private int PlantAgeDays()
+    {
+        if (UserPlant == null) return 0;
+        return (int)(DateTime.UtcNow - UserPlant.PlantedAt).TotalDays;
+    }
+
+    private DateTime NextWateringDate()
+    {
+        if (UserPlant == null || !UserPlant.FirstWateringDate.HasValue || !UserPlant.WateringIntervalDays.HasValue)
+            return DateTime.MinValue;
+
+        var baseDate = UserPlant.LastWateredAt ?? UserPlant.FirstWateringDate.Value;
+        var daysPassed = (DateTime.UtcNow.Date - baseDate.Date).Days;
+        var cycles = Math.Max(0, daysPassed / UserPlant.WateringIntervalDays.Value);
+
+        return baseDate.AddDays((cycles + 1) * UserPlant.WateringIntervalDays.Value);
+    }
+
+    private int DaysUntilNextWatering()
+    {
+        return (int)(NextWateringDate() - DateTime.UtcNow.Date).TotalDays;
+    }
+
+    private double WateringProgressPercent()
+    {
+        if (UserPlant == null ||
+            !UserPlant.FirstWateringDate.HasValue ||
+            !UserPlant.WateringIntervalDays.HasValue)
+            return 0;
+
+        var firstDate = UserPlant.FirstWateringDate.Value;
+        var interval = UserPlant.WateringIntervalDays.Value;
+
+        var daysSinceFirstWatering = (DateTime.UtcNow.Date - firstDate.Date).TotalDays;
+
+        var daysIntoInterval = daysSinceFirstWatering % interval;
+
+        var percent = (daysIntoInterval / interval) * 100;
+
+        return Math.Min(100, Math.Max(0, percent));
+    }
+
+    private double CircleRadius = 54;
+    private double CircleCircumference => 2 * Math.PI * CircleRadius;
+
+    private double StrokeOffset()
+    {
+        var percent = WateringProgressPercent();
+        return CircleCircumference * (1 - percent / 100);
+    }
+
+}

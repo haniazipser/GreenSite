@@ -1,7 +1,9 @@
-﻿@rendermode InteractiveServer
-@page "/plant/{id:int}"
+﻿@page "/plant/{id:int}"
 @inject IPlantService PlantService
 @inject ICartService CartService
+@inject GardenService GardenService
+@inject NavigationManager Nav
+@using Microsoft.AspNetCore.Components.Authorization
 
 @if (plant == null)
 {
@@ -31,23 +33,32 @@ else
                 @if (plant.PlantCareInfo != null)
                 {
                     <p class=" h1 fw-bold text-center my-3">@plant.Price.ToString("C")</p>
-                    <div class="d-flex gap-0 px-3 mb-3">
-                        <select class="form-select quantity-select" @bind="quantity">
-                            <option value="1">1</option>
-                            <option value="2">2</option>
-                            <option value="3">3</option>
-                            <option value="4">4</option>
-                            <option value="5">5</option>
-                            <option value="6">6</option>
-                            <option value="7">7</option>
-                            <option value="8">8</option>
-                            <option value="9">9</option>
-                            <option value="10">10</option>
-                        </select>
+                    <div class="px-3 mb-3">
+                        <div class="d-flex gap-0 mb-3">
+                            <select class="form-select quantity-select" @bind="quantity">
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                                <option value="3">3</option>
+                                <option value="4">4</option>
+                                <option value="5">5</option>
+                                <option value="6">6</option>
+                                <option value="7">7</option>
+                                <option value="8">8</option>
+                                <option value="9">9</option>
+                                <option value="10">10</option>
+                            </select>
 
-                        <button class="btn btn-sm button-large flex-grow-1" @onclick="AddToCart">
-                            Add to cart
+                            <button class="btn btn-sm button-large flex-grow-1" @onclick="AddToCart">
+                                Add to cart
+                            </button>
+                        </div>
+                        <AuthorizeView>
+                             <Authorized>
+                        <button class="btn btn-sm button-plant w-100 " @onclick="PlantInGarden">
+                            Plant in My Garden
                         </button>
+                        </Authorized>
+                        </AuthorizeView>
                     </div>
                 
 
@@ -215,5 +226,11 @@ else
                 Quantity = quantity
             };
         await CartService.AddToCart(cartItem);
+    }
+
+    private async Task PlantInGarden()
+    {
+        await GardenService.AddFavorite(plant.Id);
+        Nav.NavigateTo("/garden");
     }
 }
