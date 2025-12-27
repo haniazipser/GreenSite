@@ -1,33 +1,20 @@
-﻿<div class="topbar">
+﻿
+<div class="topbar">
     <div class="container-fluid">
         <div class="d-flex justify-content-between align-items-center py-2 px-4">
-            <!-- Logo lub pusta przestrzeń po lewej -->
             <div class="topbar-left">
 
             </div>
 
             <!-- Ikony po prawej -->
             <div class="topbar-right d-flex align-items-center gap-4">
-                <!-- My Garden -->
-                <a href="/my-garden" class="topbar-link">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 2a10 10 0 0 0 0 20 10 10 0 0 0 0-20z" />
-                        <path d="M12 7v5l3 3" />
-                    </svg>
-                    <span class="ms-2 d-none d-md-inline">My Garden</span>
-                </a>
+                <MyGarden></MyGarden>
 
                 <!-- Cart -->
                 <CartCounter></CartCounter>
 
                 <!-- Profile -->
-                <a href="/profile" class="topbar-link">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                        <circle cx="12" cy="7" r="4" />
-                    </svg>
-                    <span class="ms-2 d-none d-md-inline">Profile</span>
-                </a>
+                <ProfileLink></ProfileLink>
             </div>
         </div>
     </div>

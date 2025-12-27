@@ -1,0 +1,75 @@
+﻿@* @using System.ComponentModel.DataAnnotations
+@inject GardenService GardenService
+<EditForm Model="careModel" OnValidSubmit="SaveCare">
+
+    <div class="mb-3">
+        <label class="form-label">First watering date</label>
+        <InputDate @bind-Value="careModel.FirstWateringDate"
+                   class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Water every (days)</label>
+        <InputNumber @bind-Value="careModel.WateringIntervalDays"
+                     class="form-control" />
+
+        <small class="text-muted">
+            Suggested: @Plant.DefaultWateringIntervalDays days
+        </small>
+    </div>
+
+    <button class="btn btn-success" type="submit">
+        Activate care calendar
+    </button>
+</EditForm>
+
+@code
+{
+    [Parameter, EditorRequired]
+    public Guid UserPlantId { get; set; }
+
+    [Parameter, EditorRequired]
+    public Plant Plant { get; set; }
+
+    private CareModel careModel = new();
+
+    protected override void OnInitialized()
+    {
+        careModel = new CareModel
+        {
+            FirstWateringDate = DateTime.Today,
+            WateringIntervalDays = UserPlant.plant.PlantCareInfo.WateringFrequency
+        };
+    }
+
+    public async Task SaveCare()
+    {
+        var dto = new CareModel
+        {
+            FirstWateringDate = careModel.FirstWateringDate,
+            WateringIntervalDays = careModel.WateringIntervalDays
+        };
+
+        await GardenService.UpdateCareAsync(UserPlantId, dto);
+
+
+    }
+
+    public int ToDays(WateringFrequency frequency)
+    {
+        return frequency switch
+        {
+            WateringFrequency.Daily => 1,
+            WateringFrequency.TwoThreeTimesAWeek => 3,
+            WateringFrequency.Weekly => 7,
+            WateringFrequency.BiWeekly => 14,
+            _ => throw new ArgumentOutOfRangeException(nameof(frequency))
+        };
+    }
+
+    public class CareModel
+    {
+        public DateTime FirstWateringDate { get; set; }
+        public int WateringIntervalDays { get; set; }
+    }
+} *@

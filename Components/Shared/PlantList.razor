@@ -1,4 +1,5 @@
-﻿@inject IPlantService plantService;
+﻿
+@inject IPlantService plantService;
 
 <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
     @foreach (var plant in Plants)
@@ -32,7 +33,7 @@
     public string? SearchText { get; set; }
 
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
         ServiceResponse<List<Plant>> result;
         if (SearchText != null)
@@ -46,5 +47,7 @@
         Plants = result.Data;
 
     }
+
+
 
 }

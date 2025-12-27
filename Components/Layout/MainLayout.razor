@@ -1,8 +1,8 @@
 ﻿@inherits LayoutComponentBase
-
+@inject NavigationManager Nav
 <div class="page">
     <div class="sidebar">
-        <NavMenu />
+        <NavMenu CurrentUri="@Nav.Uri" />
     </div>
 
     <main>

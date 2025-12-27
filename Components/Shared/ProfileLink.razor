@@ -1,0 +1,27 @@
+﻿
+@using Microsoft.AspNetCore.Components.Authorization
+<AuthorizeView>
+    <Authorized>
+        <a href="/profile" class="btn cart-button">
+            <i class="bi bi-person"></i>
+            <span class="badge cart-text">Profile</span>
+        </a>
+    </Authorized>
+    <NotAuthorized>
+        <a href="/login" class="btn cart-button">
+            <i class="bi bi-person"></i>
+            <span class="badge cart-text">Login</span>
+        </a>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    [Inject] SignInManager<User> SignInManager { get; set; } = default!;
+    [Inject] NavigationManager Nav { get; set; } = default!;
+
+    private async Task Logout()
+    {
+        await SignInManager.SignOutAsync();
+        Nav.NavigateTo("/login");
+    }
+}

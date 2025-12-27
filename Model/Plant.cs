@@ -18,6 +18,8 @@ namespace GreenSite.Model
 
         public Category Category { get; set; } = null!;
         public PlantCareInfo? PlantCareInfo { get; set; }
+
+        public ICollection<UserPlant> UserFavorites { get; set; }
     }
 
 }

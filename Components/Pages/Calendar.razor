@@ -1,0 +1,255 @@
+﻿@using Syncfusion.Blazor.Calendars
+@inject GardenService GardenService
+@page "/calendar"
+
+@if (Plants == null)
+{
+    <div class="text-center my-5">
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">Ładowanie...</span>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-4 gap-5">
+        <!-- Calendar -->
+        <div class="control-wrapper col-md-6">
+            <SfCalendar TValue="DateTime ?" @bind-value="@SelectedDate" @key="Plants?.Count ?? 0">
+                <CalendarEvents TValue="DateTime ?" OnRenderDayCell="CustomDates" ValueChange="OnChange"></CalendarEvents>
+            </SfCalendar>
+        </div>
+
+        <!-- Plant list -->
+        <div class="plant-list-wrapper col-md-6">
+          
+
+            @if (PlantsNeedingWater != null && PlantsNeedingWater.Any())
+            {
+                <h5 class="mb-3 fw-bold">
+                    Water me on @SelectedDate?.ToString("dd.MM.yyyy")!
+                </h5>
+                <div class="list-group">
+                    @foreach (var plant in PlantsNeedingWater)
+                    {
+                        <a class="list-group-item border-0 mb-2 shadow-sm rounded d-flex align-items-center p-3 mx-3"
+                            href="/garden/plant/@plant.PlantId">
+                            <img src="@plant.Plant.ImageUrl"
+                                 alt="@plant.Plant.Name"
+                                 class="me-3 rounded"
+                                 style="width: 80px; height: 100px; object-fit: cover; border: 1px solid #ddd;" />
+                            <div>
+                                <span class="fw-semibold fs-8 mx-3 px-3" style="letter-spacing: 2px;">@plant.Plant.Name</span>
+                            </div>
+                        </a>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="text-muted fst-italic">No plants need watering on this day.</p>
+            }
+        </div>
+    </div>
+
+}
+
+@code {
+    public List<UserPlant> Plants { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Plants = await GardenService.GetUserPlants();
+        foreach (var plant in Plants)
+        {
+            Console.WriteLine("Plant: " + plant.PlantId);
+        }
+        StateHasChanged();
+    }
+    public DateTime? SelectedDate { get; set; }
+    public string SelectedValue { get; set; } = DateTime.Now.ToString("M/d/yyyy");
+    public DateTime? CurrentDate { get; set; } = DateTime.Now;
+    public List<UserPlant> PlantsNeedingWater { get; set; } = new();
+
+
+    public void CustomDates(RenderDayCellEventArgs args)
+    {
+        if (args.CurrentView == "Month")
+        {
+            var CurrentMonth = CurrentDate.Value.Month;
+            if (args.Date.Month == CurrentMonth && (NeedsWateringOn (args.Date)))
+            {
+                if (string.IsNullOrEmpty(args.CellData.ClassList))
+                {
+                    args.CellData.ClassList = "official-appointment";
+                }
+                else
+                {
+                    args.CellData.ClassList += " official-appointment";
+                }
+
+                // Debug - sprawdź co jest ustawiane
+                Console.WriteLine($"Setting needs-water for {args.Date.ToString("yyyy-MM-dd")}, ClassList: {args.CellData.ClassList}");
+            }
+
+        }
+    }
+    public void OnChange(ChangedEventArgs<DateTime?> args)
+    {
+        SelectedDate = args.Value;
+
+        if (SelectedDate.HasValue)
+        {
+            PlantsNeedingWater = Plants
+                .Where(p => p.FirstWateringDate.HasValue && p.WateringIntervalDays.HasValue)
+                .Where(p =>
+                {
+                    var diff = (SelectedDate.Value.Date - p.FirstWateringDate.Value.Date).Days;
+                    return diff >= 0 && diff % p.WateringIntervalDays.Value == 0;
+                })
+                .ToList();
+        }
+        else
+        {
+            PlantsNeedingWater.Clear();
+        }
+    }
+
+    private bool NeedsWateringOn(DateTime date)
+    {
+        Console.WriteLine("Needs water? for:" + date.ToString());
+        if (Plants == null || !Plants.Any())
+            return false;
+
+        foreach (var plant in Plants)
+        {
+            Console.WriteLine("Checking" + plant.PlantId);
+            if (!plant.FirstWateringDate.HasValue || !plant.WateringIntervalDays.HasValue)
+                continue;
+
+            var baseDate = plant.FirstWateringDate.Value;
+
+            var diffDays = (date.Date - baseDate.Date).Days;
+
+
+            // nie zaznaczamy dni z przeszłości przed pierwszym podlewaniem
+            if (diffDays < 0)
+                continue;
+
+            if (diffDays % plant.WateringIntervalDays.Value == 0)
+                return true;
+        }
+
+        return false;
+    }
+}
+
+ <style>
+     #display-date {
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 15px 0;
+    font-size: 13px;
+}
+
+.control-wrapper {
+    width: 500px;
+    margin: 0;
+    padding-top: 20px;
+}
+.e-calendar{
+    min-width: 500px;
+    max-width: 500px;
+}
+
+td{
+    height: 50px !important;
+        width: 50px !important;
+}
+
+span.e-day
+{
+    height: 45px !important;
+    width: 45px !important;
+}
+
+    .e-calendar .e-header .e-title, .e-bigger.e-small .e-calendar .e-header .e-title {
+        font-size: 25px;
+        color: #fff !important;
+    }
+
+    .e-header{
+        background-color: #152d00 !important;
+        color: #fff !important;
+    }
+
+    .e-calendar .e-header span, .e-bigger.e-small .e-calendar .e-header span {
+       
+        color: #fff;
+    }
+
+
+.e-calendar .e-content .e-cell.official-appointment span.e-day,
+.e-calendar .e-content td:hover.e-cell.official-appointment span.e-day,
+.e-calendar .e-content td.e-selected.e-focused-date.e-cell.official-appointment span.e-day {
+    color: #152d00;
+    font-weight: 800;
+        position: relative;
+        display: inline-block;
+}
+
+    .e-calendar .e-content .e-cell.official-appointment span.e-day::after
+    {
+    content: '\F30D'; /* Bootstrap Icons - droplet-fill */
+    font-family: 'bootstrap-icons';
+    padding:2px;
+            color: #214900  font-weight: normal;
+    }
+
+
+
+.e-calendar .e-content td.e-selected.e-focused-date.e-cell.official-appointment span.e-day {
+        background-color: #bac9a8 !important;
+        color: #fff !important;
+}
+
+.e-calendar .e-content td.e-selected.e-focused-date.e-cell span.e-day {
+        background-color: #bac9a8 !important;
+        color: #fff !important;
+}
+
+ .e-btn.e-today.e-flat.e-primary {
+        color: #fff ;
+        background-color: #152d00 !important; /* ciemna zieleń */
+        border-color: #152d00 !important;
+        border-radius: 999px !important; /* mocno zaokrąglony */
+        font-weight: 600;
+        padding: 0.75rem 1.75rem;
+        transition: all 0.2s ease-in-out;
+        width:50% !important;
+}
+
+ .e-btn.e-today.e-flat.e-primary:active 
+ .e-btn.e-today.e-flat.e-primary:focus
+{
+            outline: none !important;
+            box-shadow: none !important;
+            border-color: #152d00 !important;
+}
+
+
+
+    .e-calendar .e-content td.e-selected.e-focused-date span.e-day {
+        background-color: #bac9a8 !important;
+        color: #fff !important;
+        border-color: #152d00 !important;
+}
+
+.e-calendar .e-content td.e-today span.e-day, .e-calendar .e-content td.e-focused-date.e-today span.e-day
+{
+    box-shadow: none;
+}
+
+
+
+ </style>

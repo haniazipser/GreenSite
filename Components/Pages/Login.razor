@@ -1,0 +1,137 @@
+﻿@page "/login"
+@rendermode InteractiveServer
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@inject CustomAuthenticationService AuthService
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+
+<div class="container d-flex justify-content-center align-items-center min-vh-100 login-page">
+    <div class="card shadow-sm p-4" style="width: 420px;">
+
+        <AuthorizeView>
+            <Authorized>
+                <h4 class="text-center mb-3">You are logged in</h4>
+
+                <p class="text-center text-muted">
+                    Welcome back 
+                </p>
+
+                <a href="/" class="btn btn-success w-100 mb-2">
+                    Go to home
+                </a>
+
+                <button class="btn btn-outline-danger w-100">
+                    Logout
+                </button>
+            </Authorized>
+
+            <NotAuthorized>
+                <h3 class="text-center mb-4">Welcome</h3>
+
+                <!-- LOGIN -->
+
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email"
+                               class="form-control"
+                               @bind="Email"
+                               placeholder="you@example.com" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input type="password"
+                               class="form-control"
+                               @bind="Password"
+                               placeholder="••••••••" />
+                    </div>
+
+                    <button @onclick="LoginAsync"
+                            class="btn button-large w-100 mb-3">
+                        Login
+                    </button>
+
+                <hr />
+
+                <!-- SIGN UP -->
+                <a class="text-center mb-3 text-muted" href="/register">
+                    Create new account
+                </a>
+
+                @* <form>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email"
+                               class="form-control"
+                               placeholder="you@example.com" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input type="password"
+                               class="form-control"
+                               placeholder="••••••••" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Confirm password</label>
+                        <input type="password"
+                               class="form-control"
+                               placeholder="••••••••" />
+                    </div>
+
+                    <button type="submit"
+                            class="btn btn-outline-success w-100">
+                        Sign up
+                    </button>
+                </form> *@
+            </NotAuthorized>
+        </AuthorizeView>
+
+    </div>
+</div>
+
+@code {
+    private string Email = string.Empty;
+    private string Password = string.Empty;
+
+    private async Task LoginAsync()
+    {
+        var response = await Http.PostAsJsonAsync("api/account/login", new { Email, Password });
+
+        if (response.IsSuccessStatusCode)
+        {
+            // Pobierz dane użytkownika z odpowiedzi
+            var loginResponse = await response.Content.ReadFromJsonAsync<LoginResponse>();
+
+            // Tworzymy ClaimsPrincipal dla Blazor z UserId
+            var identity = new ClaimsIdentity(
+                new[]
+                {
+                    new Claim(ClaimTypes.Name, Email),
+                    new Claim(ClaimTypes.NameIdentifier, loginResponse.UserId) // DODAJ TO!
+                },
+                "Custom Authentication");
+
+            var user = new ClaimsPrincipal(identity);
+
+            // Aktualizujemy stan Blazora
+            AuthService.CurrentUser = user;
+
+            // Przejście na stronę główną
+            Navigation.NavigateTo("/");
+        }
+        else
+        {
+            Console.WriteLine("Login failed");
+        }
+    }
+
+    class LoginResponse
+    {
+        public string UserId { get; set; }
+        public string Email { get; set; }
+    }
+}

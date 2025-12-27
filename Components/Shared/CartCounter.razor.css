@@ -24,4 +24,5 @@
 
 .cart-button:hover .cart-text {
     transform: scale(1.1);
+    color: #fff;
 }

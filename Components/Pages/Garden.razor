@@ -1,0 +1,75 @@
+﻿@page "/garden"
+@inject GardenService GardenService
+@inject CustomAuthenticationService AuthService
+@inject AuthenticationStateProvider AuthStateProvider
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+
+<div class="header">
+    <h1 class="mt-3">My Garden</h1>
+</div>
+
+<AuthorizeView>
+    <Authorized>
+        @if (favoriteProducts == null)
+        {
+            <div class="text-center my-5">
+                <div class="spinner-border" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        }
+        else if (!favoriteProducts.Any())
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-flower1" style="font-size: 60px; color: #cbd5e0;"></i>
+                <p class="mt-3 text-muted">You don have any plants yet.</p>
+                <a href="/" class="btn btn-success mt-2">Find your first plant</a>
+            </div>
+        }
+        else
+        {
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+                @foreach (var plant in favoriteProducts)
+                {
+                    <div class="col">
+                        <div class="card h-100">
+                            <a href="/plant/@plant.Id">
+                                <img src="@plant.ImageUrl" class="card-img-top" alt="@plant.Name" style="object-fit: cover; height: 200px;">
+                            </a>
+                            <div class="card-body d-flex flex-column">
+                                <h5 class="card-title">@plant.Name</h5>
+           
+                                <div class="mt-auto">
+                        
+                                    <a href="/garden/plant/@plant.Id" class="btn btn-sm button-large w-100">Visit Plant</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </Authorized>
+    <NotAuthorized>
+        <p>Nie jesteś zalogowany.</p>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private List<Plant> favoriteProducts;
+
+
+    protected override async Task OnInitializedAsync()
+    {
+
+        favoriteProducts = await GardenService.GetPlants();
+    }
+
+    private async Task RemoveFavorite(int productId)
+    {
+
+        await GardenService.RemoveFavoriteAsync(productId);
+        StateHasChanged();
+    }
+   }

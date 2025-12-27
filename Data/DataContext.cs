@@ -2,12 +2,37 @@
 {
     public class DataContext : DbContext
     {
+
+
         public DataContext(DbContextOptions<DataContext> options) : base(options)
         {
         }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.Entity<UserPlant>()
+                .HasKey(uf => new { uf.UserId, uf.PlantId });
+
+           
+            modelBuilder.Entity<UserPlant>()
+                .HasOne(up => up.Plant)
+                .WithMany(p => p.UserFavorites)
+                .HasForeignKey(up => up.PlantId);
+
+            modelBuilder.Entity<UserPlant>().HasData(
+                new UserPlant
+                {
+                    UserId ="94ddb296-a2ba-481b-8a6a-aaf0d3110427",
+                    PlantId = 1,
+                    PlantedAt = new DateTime(2025, 3, 10),
+                    FirstWateringDate = new DateTime(2025, 3, 12),
+                    LastWateredAt = new DateTime(2025, 3, 12),
+
+                    WateringIntervalDays = 7
+                }
+
+            );
+
             modelBuilder.Entity<Category>().HasData(
                 new Category { Id = 3, Name = "Succulents & Cacti", Url = "succulents_cacti"},
                 new Category { Id = 6, Name = "Tropical Plants", Url = "tropical_plants" },
@@ -206,5 +231,6 @@
         public DbSet<Plant> Plants { get; set; }
         public DbSet<Category> Categories { get; set; }
         public DbSet<PlantCareInfo> CareInfos { get; set; }
+        public DbSet<UserPlant> UsersPlants { get; set; }
     }
 }
