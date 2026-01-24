@@ -72,6 +72,84 @@ namespace GreenSite.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GreenSite.Model.Order", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TotalPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Orders");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Status = 1,
+                            TotalPrice = 100m,
+                            UserId = "94ddb296-a2ba-481b-8a6a-aaf0d3110427"
+                        });
+                });
+
+            modelBuilder.Entity("GreenSite.Model.OrderItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PlantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PlantName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId");
+
+                    b.ToTable("OrderItem");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            OrderId = 1,
+                            PlantId = 1,
+                            PlantName = "Monstera Deliciosa",
+                            Price = 50m,
+                            Quantity = 2
+                        });
+                });
+
             modelBuilder.Entity("GreenSite.Model.Plant", b =>
                 {
                     b.Property<int>("Id")
@@ -366,6 +444,15 @@ namespace GreenSite.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GreenSite.Model.OrderItem", b =>
+                {
+                    b.HasOne("GreenSite.Model.Order", null)
+                        .WithMany("Items")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("GreenSite.Model.Plant", b =>
                 {
                     b.HasOne("GreenSite.Model.Category", "Category")
@@ -402,6 +489,11 @@ namespace GreenSite.Migrations
             modelBuilder.Entity("GreenSite.Model.Category", b =>
                 {
                     b.Navigation("Plants");
+                });
+
+            modelBuilder.Entity("GreenSite.Model.Order", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("GreenSite.Model.Plant", b =>

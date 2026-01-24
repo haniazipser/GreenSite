@@ -7,6 +7,7 @@ namespace GreenSite.Services.Authentication
     public class CustomAuthenticationService
     {
         private ClaimsPrincipal _currentUser = new ClaimsPrincipal(new ClaimsIdentity());
+
         public ClaimsPrincipal CurrentUser
         {
             get => _currentUser;
@@ -15,6 +16,11 @@ namespace GreenSite.Services.Authentication
                 _currentUser = value;
                 UserChanged?.Invoke(_currentUser);
             }
+        }
+
+        public void SetUserSilently(ClaimsPrincipal user)
+        {
+            _currentUser = user;
         }
 
         public event Action<ClaimsPrincipal>? UserChanged;

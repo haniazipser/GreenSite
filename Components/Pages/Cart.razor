@@ -1,5 +1,7 @@
 ﻿@page "/cart"
 @inject ICartService CartService
+@inject IOrderService OrderService
+@inject CustomAuthenticationService AuthService
 @inject NavigationManager NavigationManager
 
 <PageTitle>Cart</PageTitle>
@@ -50,7 +52,7 @@
                                             <span>@product.Name</span>
                                         </div>
                                     </td>
-                                    <td class="py-4 align-middle">@product.Price.ToString("F2")</td>
+                                    <td class="py-4 align-middle">@product.Price.ToString("C")</td>
                                     <td class="py-4 align-middle">
                                         <input type="number" 
                                             class="form-control" 
@@ -59,7 +61,7 @@
                                             @bind:after="@(() => SaveQuantityChange(product.ProductId, product.Quantity))"
                                             min="1" />
                                     </td>
-                                    <td class="py-4 align-middle">@(product.Price* product.Quantity)</td>
+                                    <td class="py-4 align-middle">@((product.Price* product.Quantity).ToString("C"))</td>
                                 </tr>
                             }
                         </tbody>
@@ -75,40 +77,31 @@
                         
                         <div class="d-flex justify-content-between mb-3 pb-3 border-bottom">
                             <span>Subtotal</span>
-                            <strong>€@GetTotalPrice().ToString("F2")</strong>
+                            <strong>@GetTotalPrice().ToString("C")</strong>
                         </div>
 
-                        <div class="mb-3">
+                        <div class="mb-3 position-relative">
                             <div class="mb-2"><strong>Shipping</strong></div>
-                            <div class="form-check mb-2">
-                                <input class="form-check-input" type="radio" name="shipping" id="freeShipping" checked>
-                                <label class="form-check-label d-flex justify-content-between w-100" for="freeShipping">
-                                    <span>Free shipping</span>
-                                </label>
-                            </div>
-                            <div class="form-check mb-2">
-                                <input class="form-check-input" type="radio" name="shipping" id="flatRate">
-                                <label class="form-check-label d-flex justify-content-between w-100" for="flatRate">
-                                    <span>Flat rate: €10.00</span>
-                                </label>
-                            </div>
-                            <div class="form-check mb-2">
-                                <input class="form-check-input" type="radio" name="shipping" id="pickup">
-                                <label class="form-check-label d-flex justify-content-between w-100" for="pickup">
-                                    <span>Pickup: €15.00</span>
-                                </label>
-                            </div>
+                            <span class="text-muted">FREE SHIPPING</span>
+                            <span class="badge bg-dark text-white position-absolute" 
+                                  style="top: 0; right: 0; transform: rotate(10deg);">
+                                LIMITED
+                            </span>
                             
                         </div>
 
                         <div class="d-flex justify-content-between mb-4 pt-3 border-top">
                             <strong>Total</strong>
-                            <strong class="fs-5">€@GetTotalPrice().ToString("F2")</strong>
+                            <strong class="fs-5">@GetTotalPrice().ToString("C")</strong>
                         </div>
 
-                        <button class="btn button-large w-100 py-3" @onclick="Checkout">
-                            Proceed to checkout
+                        <button class="btn button-large w-100 py-3" @onclick="PlaceOrder">
+                            Place Order
                         </button>
+                        @if (!string.IsNullOrEmpty(errorMessage))
+                        {
+                            <div class="alert alert-danger">@errorMessage</div>
+                        }
                     </div>
                 </div>
             </div>
@@ -119,6 +112,7 @@
 @code {
     private List<CartProductResponse>? cartProducts;
     private bool isLoading = true;
+    private string? errorMessage;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -190,5 +184,30 @@
 
         await CartService.UpdateQuantity(productId, newQuantity);
         StateHasChanged();
+    }
+
+    private async Task PlaceOrder()
+    {
+        if (AuthService.CurrentUser?.Identity?.IsAuthenticated != true)
+        {
+            RedirectToLogin();
+            return;
+        }
+
+        var response = await OrderService.PlaceOrder();
+
+        if (!response.Success)
+        {
+            errorMessage = response.Message;
+            return;
+        }
+
+        NavigationManager.NavigateTo("/orders");
+    }
+
+    private void RedirectToLogin()
+    {
+        Console.WriteLine("Navigating to login");
+        NavigationManager.NavigateTo("/login?returnUrl=/checkout");
     }
 }

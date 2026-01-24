@@ -5,6 +5,7 @@ global using GreenSite.Services.CartService;
 global using GreenSite.Services.CategoryService;
 global using GreenSite.Services.GardenService;
 global using GreenSite.Services.PlantService;
+global using GreenSite.Services.OrderService;
 global using GreenSite.Shared;
 global using Microsoft.AspNetCore.Components.Authorization;
 global using Microsoft.AspNetCore.Identity;
@@ -38,11 +39,12 @@ builder.Services.AddIdentity<User, IdentityRole>(options =>
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie();
 
-builder.Services.AddScoped<CustomAuthenticationService>();
-builder.Services.AddScoped<AuthenticationStateProvider, CustomAuthenticationStateProvider>();
-builder.Services.AddAuthorization();
-builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddSingleton<CustomAuthenticationService>();
+builder.Services.AddScoped<CustomAuthenticationStateProvider>();
+builder.Services.AddScoped<AuthenticationStateProvider>(
+    sp => sp.GetRequiredService<CustomAuthenticationStateProvider>());
 
+builder.Services.AddCascadingAuthenticationState();
 
 
 
@@ -59,6 +61,7 @@ builder.Services.AddScoped(sp =>
 builder.Services.AddScoped<IPlantService, PlantService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<ICartService, CartService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<GardenService>();
 
 builder.Services.AddDbContextFactory<DataContext>(options =>

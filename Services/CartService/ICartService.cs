@@ -8,9 +8,7 @@
         Task<List<CartItem>> GetCartItems();
         Task<ServiceResponse<List<CartProductResponse>>> GetCartProducts(List<CartItem> cartItems);
         Task RemoveFromCart(int plantId);
-        //Task<int> GetCartItemsCount();
-        //Task RemoveFromCart(int plantId, int plantTypeId);
         Task UpdateQuantity(int plantId, int quantity);
-        //Task ClearCart();
+        Task ClearCart();
     }
 }

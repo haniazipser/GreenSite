@@ -225,6 +225,29 @@
                 ImageUrl = "https://www.jungleboogie.pl/wp-content/uploads/2023/04/calathea-orbifolia_21x55-0-1536x2048-1-990x1320.jpeg"
             }
             );
+            modelBuilder.Entity<Order>().HasData(
+                 new Order
+                 {
+                     Id = 1,
+                     UserId = "94ddb296-a2ba-481b-8a6a-aaf0d3110427",
+                     CreatedAt = new DateTime(2024, 1, 1),
+                     Status = OrderStatus.COMPLETED,
+                     TotalPrice = 100
+                 }
+             );
+
+            modelBuilder.Entity<OrderItem>().HasData(
+                new OrderItem
+                {
+                    Id = 1,
+                    OrderId = 1,         
+                    PlantId = 1,
+                    PlantName = "Monstera Deliciosa",
+                    Price = 50,
+                    Quantity = 2
+                }
+            );
+
         }
 
 
@@ -232,5 +255,6 @@
         public DbSet<Category> Categories { get; set; }
         public DbSet<PlantCareInfo> CareInfos { get; set; }
         public DbSet<UserPlant> UsersPlants { get; set; }
+        public DbSet<Order> Orders { get; set; }
     }
 }
